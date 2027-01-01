@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="sv">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Tesla-inloggning</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f4f5f7;
+        --card: #ffffff;
+        --text: #1b1f24;
+        --muted: #5c6570;
+        --border: #d7dce2;
+        --accent: #1f6feb;
+        --accent-hover: #1858c7;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+      }
+
+      main {
+        width: 100%;
+        max-width: 36rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 28px 24px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.4rem;
+        font-weight: 650;
+      }
+
+      p {
+        margin: 0 0 16px;
+        line-height: 1.5;
+        color: var(--muted);
+      }
+
+      .code-box {
+        display: block;
+        width: 100%;
+        min-height: 4.5rem;
+        margin: 0 0 16px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #f8f9fb;
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.95rem;
+        line-height: 1.45;
+        word-break: break-all;
+        white-space: pre-wrap;
+      }
+
+      button {
+        appearance: none;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        padding: 10px 16px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: var(--accent-hover);
+      }
+
+      button:disabled {
+        background: #9aa3ad;
+        cursor: not-allowed;
+      }
+
+      .status {
+        min-height: 1.4em;
+        margin: 12px 0 0;
+        font-size: 0.95rem;
+      }
+
+      .status.ok {
+        color: var(--ok);
+      }
+
+      .status.warn {
+        color: var(--warn);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Tesla-inloggning</h1>
+      <p id="intro">
+        Kopiera auktoriseringskoden nedan och klistra in den i appen.
+      </p>
+      <code class="code-box" id="code-box" aria-live="polite"></code>
+      <button type="button" id="copy-btn">Kopiera kod</button>
+      <p class="status" id="status" role="status"></p>
+    </main>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var code = params.get("code") || "";
+        var state = params.get("state") || "";
+        var error = params.get("error") || "";
+        var errorDescription = params.get("error_description") || "";
+
+        var intro = document.getElementById("intro");
+        var codeBox = document.getElementById("code-box");
+        var copyBtn = document.getElementById("copy-btn");
+        var status = document.getElementById("status");
+
+        function setStatus(message, kind) {
+          status.textContent = message;
+          status.className = "status" + (kind ? " " + kind : "");
+        }
+
+        if (error) {
+          intro.textContent =
+            "Inloggningen misslyckades. Försök igen från appen.";
+          codeBox.textContent = errorDescription || error;
+          copyBtn.disabled = true;
+          setStatus("Tesla returnerade ett fel i stället för en kod.", "warn");
+          return;
+        }
+
+        if (!code) {
+          intro.textContent =
+            "Ingen auktoriseringskod hittades. Logga in via Tesla och försök igen.";
+          codeBox.textContent = "—";
+          copyBtn.disabled = true;
+          return;
+        }
+
+        codeBox.textContent = code;
+        if (state) {
+          // State is read so the callback can confirm the OAuth round-trip.
+          codeBox.setAttribute("data-has-state", "true");
+        }
+
+        copyBtn.addEventListener("click", function () {
+          function copied() {
+            setStatus("Koden är kopierad.", "ok");
+          }
+
+          function fallbackCopy() {
+            var range = document.createRange();
+            range.selectNodeContents(codeBox);
+            var selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            try {
+              if (document.execCommand("copy")) {
+                copied();
+                return;
+              }
+            } catch (e) {}
+            setStatus(
+              "Kunde inte kopiera automatiskt. Markera koden och kopiera den manuellt.",
+              "warn"
+            );
+          }
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(copied).catch(fallbackCopy);
+          } else {
+            fallbackCopy();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
